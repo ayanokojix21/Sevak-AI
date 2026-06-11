@@ -89,16 +89,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           appBar: AppBar(
             title: Row(
               children: [
-                Container(
-                  width: 28, height: 28,
-                  decoration: BoxDecoration(
-                    color: cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Image.asset('assets/images/logo_sevak.png', fit: BoxFit.contain),
-                  ),
+                Image.asset(
+                  'assets/images/logo_sevak.png', 
+                  height: 36, 
+                  fit: BoxFit.contain
                 ),
                 const SizedBox(width: 10),
                 Text('SevakAI', style: tt.titleLarge),

@@ -281,20 +281,10 @@ class _SplashPageState extends State<_SplashPage>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Logo in a Google-style rounded container
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Image.asset(
-                      'assets/images/logo_sevak.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+                Image.asset(
+                  'assets/images/logo_sevak.png',
+                  height: 120,
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 32),
                 Text(

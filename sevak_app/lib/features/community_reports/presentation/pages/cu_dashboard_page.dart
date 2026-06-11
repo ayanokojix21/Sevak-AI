@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../providers/community_report_providers.dart';
 import '../../../../providers/auth_providers.dart';
-import '../../domain/entities/community_report_entity.dart';
+// Removed community_report_entity.dart import
 import '../../../../providers/need_providers.dart';
 import '../../../dashboard/presentation/pages/live_tracking_page.dart';
 import '../../../needs/data/models/need_model.dart';
@@ -32,15 +32,15 @@ const _steps = [
 /// Returns the active step index (0-based) for the combined report + need status.
 int _activeStep(String reportStatus, String? needStatus) {
   if (reportStatus == 'PENDING_APPROVAL') return 1; // under review
-  if (reportStatus == 'REJECTED') return 1;          // stuck at review (rejected)
+  if (reportStatus == 'REJECTED') return 1; // stuck at review (rejected)
   // APPROVED — now track the need doc
-  if (needStatus == null || needStatus == 'RAW' || needStatus == 'SCORED') return 3;
+  if (needStatus == null || needStatus == 'RAW' || needStatus == 'SCORED')
+    return 3;
   if (needStatus == 'ASSIGNED') return 3;
   if (needStatus == 'IN_PROGRESS') return 4;
   if (needStatus == 'COMPLETED' || needStatus == 'CLOSED') return 5;
   return 2; // APPROVED but need not yet found
 }
-
 
 class CuDashboardPage extends ConsumerWidget {
   const CuDashboardPage({super.key});
@@ -48,7 +48,7 @@ class CuDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
-    final reportsAsync = ref.watch(myCommunityReportsProvider);
+    final reportsAsync = ref.watch(mySubmittedNeedsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -63,7 +63,8 @@ class CuDashboardPage extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Sign out',
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+            onPressed: () =>
+                ref.read(authControllerProvider.notifier).signOut(),
           ),
         ],
       ),
@@ -74,7 +75,8 @@ class CuDashboardPage extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.inbox_outlined, size: 72, color: cs.onSurfaceVariant),
+                  Icon(Icons.inbox_outlined,
+                      size: 72, color: cs.onSurfaceVariant),
                   const SizedBox(height: 16),
                   Text(
                     'No reports yet',
@@ -103,8 +105,11 @@ class CuDashboardPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             itemCount: reports.length,
             itemBuilder: (context, index) => _ReportCard(
-              report: reports[index],
-            ).animate().fadeIn(delay: (60 * index).ms, duration: 300.ms).slideY(begin: 0.08),
+              need: reports[index],
+            )
+                .animate()
+                .fadeIn(delay: (60 * index).ms, duration: 300.ms)
+                .slideY(begin: 0.08),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -117,15 +122,13 @@ class CuDashboardPage extends ConsumerWidget {
 // ─── Report Card ──────────────────────────────────────────────────────────────
 
 class _ReportCard extends ConsumerWidget {
-  final CommunityReportEntity report;
-  const _ReportCard({required this.report});
+  final NeedEntity need;
+  const _ReportCard({required this.need});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final isApproved = report.status == 'APPROVED';
-    final isRejected = report.status == 'REJECTED';
 
     return Card(
       color: cs.surfaceContainerLow,
@@ -134,9 +137,7 @@ class _ReportCard extends ConsumerWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isRejected
-              ? cs.error.withAlpha(80)
-              : cs.outlineVariant,
+          color: cs.outlineVariant,
         ),
       ),
       child: Padding(
@@ -153,12 +154,12 @@ class _ReportCard extends ConsumerWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: _needTypeColor(report.needType, cs).withAlpha(30),
+                    color: _needTypeColor(need.needType, cs).withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    _needTypeIcon(report.needType),
-                    color: _needTypeColor(report.needType, cs),
+                    _needTypeIcon(need.needType),
+                    color: _needTypeColor(need.needType, cs),
                     size: 22,
                   ),
                 ),
@@ -168,18 +169,21 @@ class _ReportCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        report.needType,
-                        style: tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                        need.needType,
+                        style: tt.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Icon(Icons.location_on_rounded, size: 12, color: cs.onSurfaceVariant),
+                          Icon(Icons.location_on_rounded,
+                              size: 12, color: cs.onSurfaceVariant),
                           const SizedBox(width: 2),
                           Expanded(
                             child: Text(
-                              report.location,
-                              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                              need.location,
+                              style: tt.bodySmall
+                                  ?.copyWith(color: cs.onSurfaceVariant),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -192,18 +196,20 @@ class _ReportCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 // Urgency badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _urgencyColor(report.urgencyScore).withAlpha(30),
+                    color: _urgencyColor(need.urgencyScore).withAlpha(30),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _urgencyColor(report.urgencyScore).withAlpha(80)),
+                    border: Border.all(
+                        color: _urgencyColor(need.urgencyScore).withAlpha(80)),
                   ),
                   child: Text(
-                    '${report.urgencyScore}',
+                    '${need.urgencyScore}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: _urgencyColor(report.urgencyScore),
+                      color: _urgencyColor(need.urgencyScore),
                     ),
                   ),
                 ),
@@ -213,7 +219,7 @@ class _ReportCard extends ConsumerWidget {
             // ── Description ─────────────────────────────────────────────────
             const SizedBox(height: 10),
             Text(
-              report.rawText,
+              need.rawText,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
@@ -224,12 +230,7 @@ class _ReportCard extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // ── Status tracker ──────────────────────────────────────────────
-            if (isRejected)
-              _RejectedBanner(cs: cs)
-            else if (!isApproved)
-              _StatusStepper(activeStep: 1, needStatus: null, rejected: false)
-            else
-              _NeedStatusTracker(reportId: report.id, ref: ref, cs: cs),
+            _NeedStatusTracker(need: need, cs: cs),
           ],
         ),
       ),
@@ -244,21 +245,31 @@ class _ReportCard extends ConsumerWidget {
 
   IconData _needTypeIcon(String type) {
     switch (type.toUpperCase()) {
-      case 'MEDICAL': return Icons.local_hospital_rounded;
-      case 'FOOD': return Icons.fastfood_rounded;
-      case 'SHELTER': return Icons.home_rounded;
-      case 'CLOTHING': return Icons.checkroom_rounded;
-      default: return Icons.report_problem_rounded;
+      case 'MEDICAL':
+        return Icons.local_hospital_rounded;
+      case 'FOOD':
+        return Icons.fastfood_rounded;
+      case 'SHELTER':
+        return Icons.home_rounded;
+      case 'CLOTHING':
+        return Icons.checkroom_rounded;
+      default:
+        return Icons.report_problem_rounded;
     }
   }
 
   Color _needTypeColor(String type, ColorScheme cs) {
     switch (type.toUpperCase()) {
-      case 'MEDICAL': return SevakColors.urgencyCritical;
-      case 'FOOD': return SevakColors.urgencyUrgent;
-      case 'SHELTER': return SevakColors.info;
-      case 'CLOTHING': return const Color(0xFF9C27B0);
-      default: return cs.primary;
+      case 'MEDICAL':
+        return SevakColors.urgencyCritical;
+      case 'FOOD':
+        return SevakColors.urgencyUrgent;
+      case 'SHELTER':
+        return SevakColors.info;
+      case 'CLOTHING':
+        return const Color(0xFF9C27B0);
+      default:
+        return cs.primary;
     }
   }
 }
@@ -296,149 +307,134 @@ class _RejectedBanner extends StatelessWidget {
 
 // ─── Need Status Tracker (when APPROVED) ─────────────────────────────────────
 
-class _NeedStatusTracker extends ConsumerWidget {
-  final String reportId;
-  final WidgetRef ref;
+class _NeedStatusTracker extends StatelessWidget {
+  final NeedEntity need;
   final ColorScheme cs;
 
   const _NeedStatusTracker({
-    required this.reportId,
-    required this.ref,
+    required this.need,
     required this.cs,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef widgetRef) {
-    return StreamBuilder<NeedModel?>(
-      stream: widgetRef.watch(needsFirestoreProvider).streamNeedById(reportId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: CircularProgressIndicator(strokeWidth: 2),
+  Widget build(BuildContext context) {
+    final needStatus = need.status;
+    final activeStep = _activeStep('APPROVED', needStatus);
+    final isResolved = needStatus == 'COMPLETED' || needStatus == 'CLOSED';
+    final isInProgress =
+        needStatus == 'IN_PROGRESS' || needStatus == 'ASSIGNED';
+    final isCompleted = needStatus == 'COMPLETED';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Status stepper
+        _StatusStepper(
+            activeStep: activeStep, needStatus: needStatus, rejected: false),
+
+        const SizedBox(height: 16),
+
+        // Action buttons
+        // Volunteer completed — ask CU to close
+        if (isCompleted) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: SevakColors.warning.withAlpha(25),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: SevakColors.warning.withAlpha(80)),
             ),
-          );
-        }
-
-        final need = snapshot.data;
-        final needStatus = need?.status;
-        final activeStep = _activeStep('APPROVED', needStatus);
-        final isResolved = needStatus == 'COMPLETED' || needStatus == 'CLOSED';
-        final isInProgress = needStatus == 'IN_PROGRESS' || needStatus == 'ASSIGNED';
-        final isCompleted = needStatus == 'COMPLETED';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Status stepper
-            _StatusStepper(activeStep: activeStep, needStatus: needStatus, rejected: false),
-
-            const SizedBox(height: 16),
-
-            // Action buttons
-            if (need != null) ...[
-              // Volunteer completed — ask CU to close
-              if (isCompleted) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: SevakColors.warning.withAlpha(25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: SevakColors.warning.withAlpha(80)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: SevakColors.warning, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Volunteer marked this resolved. Tap "Close" to confirm.',
-                          style: TextStyle(
-                            color: SevakColors.warning,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
-              // Live track + close buttons
-              if (!isResolved || isCompleted)
-                Row(
-                  children: [
-                    if (isInProgress) ...[
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(MaterialPageRoute<void>(
-                              builder: (_) => LiveTrackingPage(need: need),
-                            ));
-                          },
-                          icon: const Icon(Icons.map_rounded, size: 18),
-                          label: const Text('Live Track'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    if (needStatus == 'SCORED') ...[
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: null,
-                          icon: const Icon(Icons.search_rounded, size: 18),
-                          label: const Text('Finding Volunteer...'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: cs.surfaceContainerHighest,
-                            foregroundColor: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      flex: 1,
-                      child: _CloseButton(needId: need.id),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline_rounded,
+                    color: SevakColors.warning, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Volunteer marked this resolved. Tap "Close" to confirm.',
+                    style: TextStyle(
+                      color: SevakColors.warning,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
 
-              // Fully resolved
-              if (needStatus == 'CLOSED')
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: SevakColors.success.withAlpha(25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: SevakColors.success.withAlpha(80)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_circle_rounded, color: SevakColors.success, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Emergency Resolved & Closed',
-                        style: TextStyle(
-                          color: SevakColors.success,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+        // Live track + close buttons
+        if (!isResolved || isCompleted)
+          Row(
+            children: [
+              if (isInProgress) ...[
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => LiveTrackingPage(need: need),
+                      ));
+                    },
+                    icon: const Icon(Icons.map_rounded, size: 18),
+                    label: const Text('Live Track'),
                   ),
                 ),
+                const SizedBox(width: 10),
+              ],
+              if (needStatus == 'SCORED' || needStatus == 'RAW') ...[
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.search_rounded, size: 18),
+                    label: const Text('Finding Volunteer...'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: cs.surfaceContainerHighest,
+                      foregroundColor: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: 1,
+                child: _CloseButton(needId: need.id),
+              ),
             ],
-          ],
-        );
-      },
+          ),
+
+        // Fully resolved
+        if (needStatus == 'CLOSED')
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: SevakColors.success.withAlpha(25),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: SevakColors.success.withAlpha(80)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.check_circle_rounded,
+                    color: SevakColors.success, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Emergency Resolved & Closed',
+                  style: TextStyle(
+                    color: SevakColors.success,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -446,7 +442,7 @@ class _NeedStatusTracker extends ConsumerWidget {
 // ─── Status Stepper Widget ────────────────────────────────────────────────────
 
 class _StatusStepper extends StatelessWidget {
-  final int activeStep;   // 0-based index into _steps
+  final int activeStep; // 0-based index into _steps
   final String? needStatus;
   final bool rejected;
 
@@ -488,7 +484,8 @@ class _StatusStepper extends StatelessWidget {
             dotColor = SevakColors.success;
             lineColor = SevakColors.success.withAlpha(80);
             labelColor = cs.onSurface;
-            dotChild = const Icon(Icons.check_rounded, size: 14, color: Colors.white);
+            dotChild =
+                const Icon(Icons.check_rounded, size: 14, color: Colors.white);
           } else if (isActive) {
             dotColor = cs.primary;
             lineColor = cs.outlineVariant;
@@ -524,7 +521,11 @@ class _StatusStepper extends StatelessWidget {
                         color: dotColor,
                         shape: BoxShape.circle,
                         boxShadow: isActive
-                            ? [BoxShadow(color: cs.primary.withAlpha(60), blurRadius: 8)]
+                            ? [
+                                BoxShadow(
+                                    color: cs.primary.withAlpha(60),
+                                    blurRadius: 8)
+                              ]
                             : null,
                       ),
                       child: Center(child: dotChild),
@@ -554,7 +555,8 @@ class _StatusStepper extends StatelessWidget {
                         step.label,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                          fontWeight:
+                              isActive ? FontWeight.bold : FontWeight.w500,
                           color: isFuture ? cs.onSurfaceVariant : labelColor,
                         ),
                       ),
@@ -581,12 +583,18 @@ class _StatusStepper extends StatelessWidget {
 
   String _activeSubLabel(int stepIndex, String? needStatus) {
     switch (stepIndex) {
-      case 1: return 'NGO coordinator is reviewing your report';
-      case 2: return 'Report approved — NGO is on it';
-      case 3: return 'Matching you with the best available volunteer...';
-      case 4: return 'Volunteer is heading to your location';
-      case 5: return 'Emergency has been resolved!';
-      default: return '';
+      case 1:
+        return 'NGO coordinator is reviewing your report';
+      case 2:
+        return 'Report approved — NGO is on it';
+      case 3:
+        return 'Matching you with the best available volunteer...';
+      case 4:
+        return 'Volunteer is heading to your location';
+      case 5:
+        return 'Emergency has been resolved!';
+      default:
+        return '';
     }
   }
 }
@@ -623,7 +631,9 @@ class _CloseButton extends ConsumerWidget {
           ),
         );
         if (confirm == true && context.mounted) {
-          await ref.read(needsFirestoreProvider).updateNeedStatus(needId, 'CLOSED');
+          await ref
+              .read(needsFirestoreProvider)
+              .updateNeedStatus(needId, 'CLOSED');
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Emergency closed successfully.')),
